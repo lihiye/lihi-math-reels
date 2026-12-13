@@ -117,7 +117,7 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
         except Exception as err:  # never lose the story over the music
             if e.get("require_music"):
                 raise IGError(f"השיר לא שולב בסטורי, לא מפרסמים: {err}")
-            warn(f"  ! {e['id']}: לא הצלחתי לשלב את השיר בסטורי ({err}). מעלה בלי.")
+            warn(f"  ! {e.get('id', '')}: לא הצלחתי לשלב את השיר בסטורי ({err}). מעלה בלי.")
             return video
 
     if not e.get("reel", True):
@@ -138,7 +138,7 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
     except IGError as err:
         if not entry_audio:
             raise
-        warn(f"  ! {e['id']}: העלאה עם מוזיקה נכשלה ({err}). מנסה שוב בלי מוזיקה.")
+        warn(f"  ! {e.get('id', '')}: העלאה עם מוזיקה נכשלה ({err}). מנסה שוב בלי מוזיקה.")
         result["reel_id"] = ig.post_video("REELS", str(video), sleep=sleep, caption=e.get("caption", ""),
                                           thumb_offset=cover_ms)
         result["audio"] = None
@@ -147,7 +147,7 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
         try:
             result["story_id"] = ig.post_video("STORIES", str(story_file()), sleep=sleep)
         except IGError as err:
-            warn(f"  ! {e['id']}: הרילס עלה, אבל הסטורי נכשל: {err}")
+            warn(f"  ! {e.get('id', '')}: הרילס עלה, אבל הסטורי נכשל: {err}")
             result["story_error"] = str(err)
     return result
 
