@@ -146,7 +146,7 @@ def main(argv=None):
         print(f"תוצאות עבור: {q}")
         for a in rows:
             print(f"  audio_id={a.get('audio_id')} | {a.get('title')} | {a.get('display_artist')} | "
-                  f"{int(a.get('duration_in_ms', 0)) // 1000}s")
+                  f"{int(a.get('duration_in_ms', 0)) // 1000}s | download={'yes' if a.get('download_url') else 'no'}")
         if not rows:
             print("  לא נמצאו תוצאות. נסו מילות חיפוש אחרות.")
             print("  תשובה גולמית:", json.dumps(getattr(ig, "last_audio_response", {}), ensure_ascii=False)[:800])
