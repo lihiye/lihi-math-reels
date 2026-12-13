@@ -89,12 +89,22 @@ def main(argv=None):
     ap.add_argument("--now", help="override current time (ISO), for testing")
     args = ap.parse_args(argv)
 
-    if not os.environ.get("IG_ACCESS_TOKEN") or not os.environ.get("IG_USER_ID"):
+    if not os.environ.get("IG_ACCESS_TOKEN"):
         # Not set up yet: finish quietly so the hourly runs don't send failure emails.
-        print("הכלי עדיין לא מחובר לאינסטגרם: חסרים IG_ACCESS_TOKEN או IG_USER_ID. ראו README, שלב 4.")
+        print("הכלי עדיין לא מחובר לאינסטגרם: חסר IG_ACCESS_TOKEN. ראו README, שלב 4.")
         return 0
 
     ig = Instagram(os.environ.get("IG_ACCESS_TOKEN"), os.environ.get("IG_USER_ID"))
+    if not ig.user_id:
+        # Find the Instagram account through the Facebook Page the token can see.
+        pages = ig.get("me/accounts", fields="name,instagram_business_account{id,username}").get("data", [])
+        found = [(p["name"], p["instagram_business_account"]) for p in pages if p.get("instagram_business_account")]
+        if not found:
+            print("לא נמצא חשבון אינסטגרם מחובר לדף. בדקו שהדף מחובר לאינסטגרם ושהבוט קיבל גישה לדף.")
+            return 1
+        name, acct = found[0]
+        ig.user_id = acct["id"]
+        print(f"נמצא חשבון אינסטגרם: @{acct.get('username')} (דרך הדף {name}), מזהה {ig.user_id}")
 
     if args.mode == "find-audio":
         q = os.environ.get("AUDIO_QUERY", "Focus LAVLO")

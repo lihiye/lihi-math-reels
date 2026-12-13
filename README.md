@@ -61,14 +61,7 @@
 
 **מספר החשבון באינסטגרם**
 
-ב־Graph API Explorer, עם המפתח, מריצים:
-```
-me/accounts?fields=name,instagram_business_account
-```
-המספר שמופיע תחת
-`instagram_business_account`
-הוא ה־
-`IG_USER_ID`
+לא צריך למצוא אותו. הכלי מוצא אותו בעצמו דרך הדף שמחובר לאינסטגרם, ומדפיס אותו ביומן הריצה.
 
 ### שלב 4: הגדרות סודיות במאגר ב־GitHub
 
@@ -79,7 +72,7 @@ me/accounts?fields=name,instagram_business_account
 | שם | ערך |
 |---|---|
 | `IG_ACCESS_TOKEN` | המפתח משלב 3 |
-| `IG_USER_ID` | מספר החשבון משלב 3 |
+| `IG_USER_ID` | לא חובה. הכלי מוצא אותו לבד |
 
 את המפתח רק את מקלידה. אסור לשים אותו בקובץ במאגר.
 

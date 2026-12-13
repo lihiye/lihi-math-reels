@@ -20,8 +20,8 @@ class IGError(RuntimeError):
 
 class Instagram:
     def __init__(self, token, user_id, session=None):
-        if not token or not user_id:
-            raise IGError("IG_ACCESS_TOKEN ו-IG_USER_ID חייבים להיות מוגדרים")
+        if not token:
+            raise IGError("IG_ACCESS_TOKEN חייב להיות מוגדר")
         self.token = token
         self.user_id = user_id
         self.http = session or requests.Session()
