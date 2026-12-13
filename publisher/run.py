@@ -85,7 +85,7 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["publish", "dry-run", "find-audio"])
+    ap.add_argument("mode", choices=["publish", "dry-run", "find-audio", "test-audio"])
     ap.add_argument("--now", help="override current time (ISO), for testing")
     args = ap.parse_args(argv)
 
@@ -105,6 +105,21 @@ def main(argv=None):
         name, acct = found[0]
         ig.user_id = acct["id"]
         print(f"נמצא חשבון אינסטגרם: @{acct.get('username')} (דרך הדף {name}), מזהה {ig.user_id}")
+
+    if args.mode == "test-audio":
+        # Upload with music but never publish: checks the container only.
+        aid = os.environ.get("IG_AUDIO_ID")
+        for path in ["videos/tip16.mp4", "videos/test/tip16_silent.mp4"]:
+            for mode in ["resumable"]:
+                try:
+                    cid = ig.create_container("REELS", caption="test", audio_id=aid,
+                                              audio_volume=os.environ.get("IG_AUDIO_VOLUME"))
+                    ig.upload(cid, ROOT / path)
+                    st = ig.wait_ready(cid, timeout_s=300)
+                    print(f"OK   {path}: {st}")
+                except IGError as e:
+                    print(f"FAIL {path}: {e}")
+        return 0
 
     if args.mode == "find-audio":
         q = os.environ.get("AUDIO_QUERY", "Focus LAVLO")
