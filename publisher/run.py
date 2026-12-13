@@ -89,6 +89,11 @@ def main(argv=None):
     ap.add_argument("--now", help="override current time (ISO), for testing")
     args = ap.parse_args(argv)
 
+    if not os.environ.get("IG_ACCESS_TOKEN") or not os.environ.get("IG_USER_ID"):
+        # Not set up yet: finish quietly so the hourly runs don't send failure emails.
+        print("הכלי עדיין לא מחובר לאינסטגרם: חסרים IG_ACCESS_TOKEN או IG_USER_ID. ראו README, שלב 4.")
+        return 0
+
     ig = Instagram(os.environ.get("IG_ACCESS_TOKEN"), os.environ.get("IG_USER_ID"))
 
     if args.mode == "find-audio":
