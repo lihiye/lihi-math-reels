@@ -63,10 +63,19 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
     result = {"reel_id": None, "story_id": None, "audio": None}
 
     entry_audio = e.get("audio_id", audio_id)
+    base = os.environ.get("PUBLIC_VIDEO_BASE", "https://raw.githubusercontent.com/lihiye/lihi-math-reels/main/")
     try:
         result["reel_id"] = ig.post_video("REELS", str(video), sleep=sleep, caption=e.get("caption", ""),
-                                          audio_id=entry_audio, audio_volume=audio_volume)
+                                          audio_id=entry_audio, audio_volume=audio_volume,
+                                          video_url=(base + e["video"]) if entry_audio else None)
         result["audio"] = entry_audio
+        if entry_audio:
+            try:
+                kind = ig.get(result["reel_id"], fields="media_audio_type").get("media_audio_type")
+                result["audio_type"] = kind
+                print(f"  סוג השמע לפי אינסטגרם: {kind}")
+            except IGError:
+                pass
     except IGError as err:
         if not entry_audio:
             raise

@@ -66,8 +66,12 @@ class Instagram:
 
     # ---------- publishing ----------
     def create_container(self, media_type, caption=None, audio_id=None,
-                         audio_volume=None, share_to_feed=True):
-        params = {"media_type": media_type, "upload_type": "resumable"}
+                         audio_volume=None, share_to_feed=True, video_url=None):
+        params = {"media_type": media_type}
+        if video_url:
+            params["video_url"] = video_url  # Instagram downloads it; needed for music
+        else:
+            params["upload_type"] = "resumable"
         if media_type == "REELS":
             if caption:
                 params["caption"] = caption
@@ -117,8 +121,19 @@ class Instagram:
             raise IGError(f"publish returned no id: {data}")
         return data["id"]
 
-    def post_video(self, media_type, video_path, sleep=time.sleep, **kw):
-        cid = self.create_container(media_type, **kw)
-        self.upload(cid, video_path)
-        self.wait_ready(cid, sleep=sleep)
-        return self.publish(cid)
+    def post_video(self, media_type, video_path, sleep=time.sleep, attempts=3, video_url=None, **kw):
+        last = None
+        for i in range(attempts):
+            try:
+                cid = self.create_container(media_type, video_url=video_url, **kw)
+                if not video_url:
+                    self.upload(cid, video_path)
+                self.wait_ready(cid, sleep=sleep)
+                return self.publish(cid)
+            except IGError as e:
+                last = e
+                if "ProcessingFailedError" not in str(e) and "not ready" not in str(e) and "ERROR" not in str(e):
+                    raise
+                print(f"  ! ניסיון {i + 1} נכשל, מנסה שוב: {e}")
+                sleep(20)
+        raise last
