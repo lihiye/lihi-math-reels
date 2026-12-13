@@ -56,6 +56,25 @@ def due_entries(schedule, state, now):
     return due, late
 
 
+def story_with_music(ig, video, audio_id):
+    """Stories can't take Instagram music through the API, so mix the track into the file."""
+    import subprocess, tempfile, requests
+    url = ig.get(str(audio_id), fields="download_url").get("download_url")
+    if not url:
+        raise IGError("אין קישור הורדה לשיר")
+    tmp = Path(tempfile.mkdtemp())
+    track = tmp / "track.m4a"
+    r = requests.get(url, timeout=120)
+    r.raise_for_status()
+    track.write_bytes(r.content)
+    out = tmp / "story.mp4"
+    cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(video), "-i", str(track),
+           "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k",
+           "-af", "apad", "-shortest", "-movflags", "+faststart", str(out)]
+    subprocess.run(cmd, check=True)
+    return out
+
+
 def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
     video = ROOT / e["video"]
     if not video.exists():
@@ -65,8 +84,17 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
     entry_audio = e.get("audio_id", audio_id)
     base = os.environ.get("PUBLIC_VIDEO_BASE", "https://raw.githubusercontent.com/lihiye/lihi-math-reels/main/")
     cover_ms = e.get("cover_ms", 2500)  # the frame where the question is fully on screen
+    def story_file():
+        if not entry_audio:
+            return video
+        try:
+            return story_with_music(ig, video, entry_audio)
+        except Exception as err:  # never lose the story over the music
+            print(f"  ! לא הצלחתי לשלב את השיר בסטורי ({err}). מעלה בלי.")
+            return video
+
     if not e.get("reel", True):
-        result["story_id"] = ig.post_video("STORIES", str(video), sleep=sleep)
+        result["story_id"] = ig.post_video("STORIES", str(story_file()), sleep=sleep)
         return result
     try:
         result["reel_id"] = ig.post_video("REELS", str(video), sleep=sleep, caption=e.get("caption", ""),
@@ -90,7 +118,7 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
 
     if e.get("story", True):
         try:
-            result["story_id"] = ig.post_video("STORIES", str(video), sleep=sleep)
+            result["story_id"] = ig.post_video("STORIES", str(story_file()), sleep=sleep)
         except IGError as err:
             print(f"  ! הרילס עלה, אבל הסטורי נכשל: {err}")
             result["story_error"] = str(err)
