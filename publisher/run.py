@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Publish whatever is due in schedule.json.
+
+Modes:
+  publish     publish every entry whose time has come and was not published yet
+  dry-run     check the token and show what would be published, publish nothing
+  find-audio  search the Instagram music catalog (set AUDIO_QUERY)
+
+Environment: IG_ACCESS_TOKEN, IG_USER_ID, IG_AUDIO_ID (optional),
+IG_AUDIO_VOLUME (optional, 1-100), GRAPH_VERSION (optional).
+"""
+import argparse
+import datetime as dt
+import json
+import os
+import sys
+import time
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0, str(Path(__file__).parent))
+from ig import Instagram, IGError  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+SCHEDULE = ROOT / "schedule.json"
+STATE = ROOT / "published.json"
+TZ = ZoneInfo("Asia/Jerusalem")
+LATE_LIMIT = dt.timedelta(hours=24)  # older than this is skipped, not published
+
+
+def load(path, default):
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    return default
+
+
+def save_state(state):
+    STATE.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def when(entry):
+    d = dt.date.fromisoformat(entry["date"])
+    h, m = (int(x) for x in entry.get("time", "20:00").split(":"))
+    return dt.datetime(d.year, d.month, d.day, h, m, tzinfo=TZ)
+
+
+def due_entries(schedule, state, now):
+    due, late = [], []
+    for e in schedule:
+        if e["id"] in state:
+            continue
+        t = when(e)
+        if t <= now:
+            (late if now - t > LATE_LIMIT else due).append(e)
+    due.sort(key=when)
+    return due, late
+
+
+def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
+    video = ROOT / e["video"]
+    if not video.exists():
+        raise IGError(f"קובץ הווידאו לא נמצא: {e['video']}")
+    result = {"reel_id": None, "story_id": None, "audio": None}
+
+    entry_audio = e.get("audio_id", audio_id)
+    try:
+        result["reel_id"] = ig.post_video("REELS", str(video), sleep=sleep, caption=e.get("caption", ""),
+                                          audio_id=entry_audio, audio_volume=audio_volume)
+        result["audio"] = entry_audio
+    except IGError as err:
+        if not entry_audio:
+            raise
+        print(f"  ! העלאה עם מוזיקה נכשלה ({err}). מנסה שוב בלי מוזיקה.")
+        result["reel_id"] = ig.post_video("REELS", str(video), sleep=sleep, caption=e.get("caption", ""))
+        result["audio"] = None
+
+    if e.get("story", True):
+        try:
+            result["story_id"] = ig.post_video("STORIES", str(video), sleep=sleep)
+        except IGError as err:
+            print(f"  ! הרילס עלה, אבל הסטורי נכשל: {err}")
+            result["story_error"] = str(err)
+    return result
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("mode", choices=["publish", "dry-run", "find-audio"])
+    ap.add_argument("--now", help="override current time (ISO), for testing")
+    args = ap.parse_args(argv)
+
+    ig = Instagram(os.environ.get("IG_ACCESS_TOKEN"), os.environ.get("IG_USER_ID"))
+
+    if args.mode == "find-audio":
+        q = os.environ.get("AUDIO_QUERY", "Focus LAVLO")
+        rows = ig.search_audio(q)
+        print(f"תוצאות עבור: {q}")
+        for a in rows:
+            print(f"  audio_id={a.get('audio_id')} | {a.get('title')} | {a.get('display_artist')} | "
+                  f"{int(a.get('duration_in_ms', 0)) // 1000}s")
+        if not rows:
+            print("  לא נמצאו תוצאות. נסו מילות חיפוש אחרות.")
+        return 0
+
+    who = ig.whoami()
+    print(f"מחוברת לחשבון: @{who.get('username')} ({who.get('account_type', '')})")
+
+    now = dt.datetime.fromisoformat(args.now).astimezone(TZ) if args.now else dt.datetime.now(TZ)
+    schedule = load(SCHEDULE, [])
+    state = load(STATE, {})
+    due, late = due_entries(schedule, state, now)
+    audio_id = os.environ.get("IG_AUDIO_ID") or None
+    vol = os.environ.get("IG_AUDIO_VOLUME") or None
+
+    for e in late:
+        print(f"דילוג (איחור של יותר מיממה): {e['id']} שתוכנן ל-{when(e):%d/%m %H:%M}")
+    if not due:
+        print("אין כרגע מה לפרסם.")
+        upcoming = sorted((e for e in schedule if e["id"] not in state and when(e) > now), key=when)[:3]
+        for e in upcoming:
+            print(f"  הבא בתור: {e['id']} ב-{when(e):%d/%m %H:%M}")
+        return 0
+
+    if args.mode == "dry-run":
+        for e in due:
+            print(f"היה מתפרסם עכשיו: {e['id']} ({e['video']}), מוזיקה: {e.get('audio_id', audio_id) or 'בלי'}")
+        return 0
+
+    failed = False
+    for e in due:
+        print(f"מפרסם: {e['id']}")
+        try:
+            res = publish_entry(ig, e, audio_id, vol)
+            res["published_at"] = dt.datetime.now(TZ).isoformat(timespec="seconds")
+            state[e["id"]] = res
+            save_state(state)
+            print(f"  ✓ רילס {res['reel_id']}, סטורי {res['story_id']}, מוזיקה {res['audio'] or 'בלי'}")
+        except IGError as err:
+            failed = True
+            print(f"  ✗ נכשל: {err}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except IGError as err:
+        print(f"שגיאה: {err}")
+        print("אם כתוב שהטוקן פג תוקף, צריך ליצור טוקן חדש ולעדכן את IG_ACCESS_TOKEN (ראו README).")
+        sys.exit(2)

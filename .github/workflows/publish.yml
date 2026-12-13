@@ -1,0 +1,61 @@
+name: Publish reels
+
+on:
+  schedule:
+    # Every hour at :05 between 05:05 and 21:05 UTC (07:05–23:05 / 08:05–00:05 Israel time).
+    # The script publishes only what is due, so a run with nothing due ends in seconds.
+    - cron: "5 5-21 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "publish / dry-run / find-audio"
+        required: true
+        default: dry-run
+        type: choice
+        options: [dry-run, publish, find-audio]
+      audio_query:
+        description: "find-audio: search words"
+        required: false
+        default: "Focus LAVLO"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-reels
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - name: Run
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_AUDIO_ID: ${{ vars.IG_AUDIO_ID }}
+          IG_AUDIO_VOLUME: ${{ vars.IG_AUDIO_VOLUME }}
+          GRAPH_VERSION: ${{ vars.GRAPH_VERSION }}
+          AUDIO_QUERY: ${{ inputs.audio_query }}
+        run: python publisher/run.py "${{ inputs.mode || 'publish' }}"
+
+      - name: Save what was published
+        if: always()
+        run: |
+          if [ -n "$(git status --porcelain published.json)" ]; then
+            git config user.name "reels-bot"
+            git config user.email "reels-bot@users.noreply.github.com"
+            git add published.json
+            git commit -m "Published reels log"
+            git pull --rebase
+            git push
+          fi
