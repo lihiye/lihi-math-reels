@@ -154,9 +154,17 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["publish", "dry-run", "find-audio", "inspect", "list-media", "test-story-music"])
+    ap.add_argument("mode", choices=["publish", "dry-run", "find-audio", "inspect", "list-media", "test-story-music", "test-notify"])
     ap.add_argument("--now", help="override current time (ISO), for testing")
     args = ap.parse_args(argv)
+
+    if args.mode == "test-notify":
+        if not os.environ.get("NTFY_TOPIC"):
+            print("NTFY_TOPIC לא מוגדר")
+            return 1
+        notify("בדיקת התראות ✅", "אם ההודעה הזו הגיעה, תקבלי התראה בכל פעם שמשהו בפרסום לאינסטגרם לא עובד.")
+        print("נשלחה הודעת בדיקה")
+        return 0
 
     if not os.environ.get("IG_ACCESS_TOKEN"):
         # Not set up yet: finish quietly so the hourly runs don't send failure emails.
