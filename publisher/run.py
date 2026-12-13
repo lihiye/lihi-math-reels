@@ -94,6 +94,8 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
         try:
             return story_with_music(ig, video, entry_audio)
         except Exception as err:  # never lose the story over the music
+            if e.get("require_music"):
+                raise IGError(f"השיר לא שולב בסטורי, לא מפרסמים: {err}")
             print(f"  ! לא הצלחתי לשלב את השיר בסטורי ({err}). מעלה בלי.")
             return video
 
