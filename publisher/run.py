@@ -99,7 +99,7 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["publish", "dry-run", "find-audio", "inspect"])
+    ap.add_argument("mode", choices=["publish", "dry-run", "find-audio", "inspect", "list-media"])
     ap.add_argument("--now", help="override current time (ISO), for testing")
     args = ap.parse_args(argv)
 
@@ -119,6 +119,13 @@ def main(argv=None):
         name, acct = found[0]
         ig.user_id = acct["id"]
         print(f"נמצא חשבון אינסטגרם: @{acct.get('username')} (דרך הדף {name}), מזהה {ig.user_id}")
+
+    if args.mode == "list-media":
+        # Read-only: list everything on the account.
+        rows = ig.get(f"{ig.user_id}/media", limit=50,
+                      fields="id,media_product_type,media_type,media_audio_type,caption,timestamp,permalink,thumbnail_url,like_count,comments_count").get("data", [])
+        print(json.dumps(rows, ensure_ascii=False))
+        return 0
 
     if args.mode == "inspect":
         # Read-only: show what Instagram reports about the published reels.
