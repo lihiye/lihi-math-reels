@@ -121,7 +121,7 @@ def main(argv=None):
         return 0
 
     who = ig.whoami()
-    print(f"מחוברת לחשבון: @{who.get('username')} ({who.get('account_type', '')})")
+    print(f"מחוברת לחשבון: @{who.get('username')}")
 
     now = dt.datetime.fromisoformat(args.now).astimezone(TZ) if args.now else dt.datetime.now(TZ)
     schedule = load(SCHEDULE, [])

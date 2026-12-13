@@ -47,7 +47,7 @@ class Instagram:
 
     # ---------- account ----------
     def whoami(self):
-        return self.get(self.user_id, fields="id,username,account_type")
+        return self.get(self.user_id, fields="id,username")
 
     def publishing_limit(self):
         return self.get(f"{self.user_id}/content_publishing_limit", fields="quota_usage,config")

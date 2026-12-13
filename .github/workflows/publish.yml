@@ -42,7 +42,7 @@ jobs:
         env:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
-          IG_AUDIO_ID: ${{ vars.IG_AUDIO_ID }}
+          IG_AUDIO_ID: ${{ vars.IG_AUDIO_ID || '1060525546662743' }}  # Focus – LAVLO
           IG_AUDIO_VOLUME: ${{ vars.IG_AUDIO_VOLUME }}
           GRAPH_VERSION: ${{ vars.GRAPH_VERSION }}
           AUDIO_QUERY: ${{ inputs.audio_query }}
