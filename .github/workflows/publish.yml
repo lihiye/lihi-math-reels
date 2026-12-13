@@ -12,7 +12,7 @@ on:
         required: true
         default: dry-run
         type: choice
-        options: [dry-run, publish, find-audio]
+        options: [dry-run, publish, find-audio, test-story]
       audio_query:
         description: "find-audio: search words"
         required: false
