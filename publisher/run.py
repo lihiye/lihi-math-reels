@@ -56,6 +56,27 @@ def due_entries(schedule, state, now):
     return due, late
 
 
+WARNINGS = []
+
+
+def warn(msg):
+    print(msg)
+    WARNINGS.append(msg.strip(" !"))
+
+
+def notify(title, body):
+    """Push to the phone via ntfy (topic in the NTFY_TOPIC secret). Never fails the run."""
+    topic = os.environ.get("NTFY_TOPIC")
+    if not topic:
+        return
+    try:
+        import requests
+        requests.post(f"https://ntfy.sh/{topic}", data=body.encode("utf-8"),
+                      headers={"Title": title.encode("utf-8"), "Tags": "warning"}, timeout=20)
+    except Exception as err:
+        print(f"(לא הצלחתי לשלוח התראה לטלפון: {err})")
+
+
 def story_with_music(ig, video, audio_id):
     """Stories can't take Instagram music through the API, so mix the track into the file."""
     import subprocess, tempfile, requests
@@ -96,7 +117,7 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
         except Exception as err:  # never lose the story over the music
             if e.get("require_music"):
                 raise IGError(f"השיר לא שולב בסטורי, לא מפרסמים: {err}")
-            print(f"  ! לא הצלחתי לשלב את השיר בסטורי ({err}). מעלה בלי.")
+            warn(f"  ! {e['id']}: לא הצלחתי לשלב את השיר בסטורי ({err}). מעלה בלי.")
             return video
 
     if not e.get("reel", True):
@@ -117,7 +138,7 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
     except IGError as err:
         if not entry_audio:
             raise
-        print(f"  ! העלאה עם מוזיקה נכשלה ({err}). מנסה שוב בלי מוזיקה.")
+        warn(f"  ! {e['id']}: העלאה עם מוזיקה נכשלה ({err}). מנסה שוב בלי מוזיקה.")
         result["reel_id"] = ig.post_video("REELS", str(video), sleep=sleep, caption=e.get("caption", ""),
                                           thumb_offset=cover_ms)
         result["audio"] = None
@@ -126,7 +147,7 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
         try:
             result["story_id"] = ig.post_video("STORIES", str(story_file()), sleep=sleep)
         except IGError as err:
-            print(f"  ! הרילס עלה, אבל הסטורי נכשל: {err}")
+            warn(f"  ! {e['id']}: הרילס עלה, אבל הסטורי נכשל: {err}")
             result["story_error"] = str(err)
     return result
 
@@ -233,6 +254,10 @@ def main(argv=None):
         except IGError as err:
             failed = True
             print(f"  ✗ נכשל: {err}")
+            WARNINGS.append(f"{e['id']} לא עלה: {err}")
+    if WARNINGS:
+        notify("תקלה בפרסום לאינסטגרם" if failed else "פרסום עם בעיה",
+               "\n".join(WARNINGS)[:900])
     return 1 if failed else 0
 
 
@@ -241,5 +266,6 @@ if __name__ == "__main__":
         sys.exit(main())
     except IGError as err:
         print(f"שגיאה: {err}")
+        notify("תקלה בכלי הפרסום", f"הכלי נעצר: {str(err)[:600]}")
         print("אם כתוב שהטוקן פג תוקף, צריך ליצור טוקן חדש ולעדכן את IG_ACCESS_TOKEN (ראו README).")
         sys.exit(2)

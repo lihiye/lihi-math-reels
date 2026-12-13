@@ -48,7 +48,19 @@ jobs:
           IG_AUDIO_VOLUME: ${{ vars.IG_AUDIO_VOLUME }}
           GRAPH_VERSION: ${{ vars.GRAPH_VERSION }}
           AUDIO_QUERY: ${{ inputs.audio_query }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python publisher/run.py "${{ inputs.mode || 'publish' }}"
+
+      - name: Alert phone if the job crashed
+        if: failure()
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          if [ -n "$NTFY_TOPIC" ]; then
+            curl -s -H "Title: Instagram publisher failed" -H "Tags: rotating_light" \
+              -d "The run failed. Open GitHub Actions in lihi-math-reels to see the log." \
+              "https://ntfy.sh/$NTFY_TOPIC" > /dev/null || true
+          fi
 
       - name: Save what was published
         if: always()
