@@ -108,6 +108,8 @@ def main(argv=None):
 
     if args.mode == "find-audio":
         q = os.environ.get("AUDIO_QUERY", "Focus LAVLO")
+        if q.strip() in ("-", "trending"):
+            q = None
         rows = ig.search_audio(q)
         print(f"תוצאות עבור: {q}")
         for a in rows:
@@ -115,6 +117,7 @@ def main(argv=None):
                   f"{int(a.get('duration_in_ms', 0)) // 1000}s")
         if not rows:
             print("  לא נמצאו תוצאות. נסו מילות חיפוש אחרות.")
+            print("  תשובה גולמית:", json.dumps(getattr(ig, "last_audio_response", {}), ensure_ascii=False)[:800])
         return 0
 
     who = ig.whoami()

@@ -57,7 +57,12 @@ class Instagram:
         params = {"audio_type": "music", "user_id": self.user_id}
         if query:
             params["search_query"] = query
-        return self.get("ig_audio", **params).get("data", [])
+        resp = self.get("ig_audio", **params)
+        self.last_audio_response = resp
+        rows = resp.get("data")
+        if rows is None:  # tolerate other list keys
+            rows = next((v for v in resp.values() if isinstance(v, list)), [])
+        return rows
 
     # ---------- publishing ----------
     def create_container(self, media_type, caption=None, audio_id=None,
