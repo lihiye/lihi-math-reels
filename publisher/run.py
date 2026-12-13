@@ -85,7 +85,7 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["publish", "dry-run", "find-audio", "test-story"])
+    ap.add_argument("mode", choices=["publish", "dry-run", "find-audio", "inspect"])
     ap.add_argument("--now", help="override current time (ISO), for testing")
     args = ap.parse_args(argv)
 
@@ -106,16 +106,15 @@ def main(argv=None):
         ig.user_id = acct["id"]
         print(f"נמצא חשבון אינסטגרם: @{acct.get('username')} (דרך הדף {name}), מזהה {ig.user_id}")
 
-    if args.mode == "test-story":
-        # Upload stories but never publish: checks the container only.
-        for path in ["videos/test/cur.mp4", "videos/test/a48.mp4", "videos/test/noaudio.mp4", "videos/test/cur.mp4"]:
+    if args.mode == "inspect":
+        # Read-only: show what Instagram reports about the published reels.
+        for key, rec in load(STATE, {}).items():
+            mid = rec.get("reel_id")
             try:
-                cid = ig.create_container("STORIES")
-                ig.upload(cid, ROOT / path)
-                st = ig.wait_ready(cid, timeout_s=300)
-                print(f"OK   {path}: {st.get('status_code')}")
+                info = ig.get(mid, fields="id,media_product_type,media_audio_type,permalink,timestamp")
+                print(f"{key}: {info}")
             except IGError as e:
-                print(f"FAIL {path}: {e}")
+                print(f"{key} {mid}: {e}")
         return 0
 
     if args.mode == "find-audio":
