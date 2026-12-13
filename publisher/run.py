@@ -59,7 +59,11 @@ def due_entries(schedule, state, now):
 def story_with_music(ig, video, audio_id):
     """Stories can't take Instagram music through the API, so mix the track into the file."""
     import subprocess, tempfile, requests
-    url = ig.get(str(audio_id), fields="download_url").get("download_url")
+    url = ig.get(str(audio_id), fields="download_url", user_id=ig.user_id).get("download_url")
+    if not url:  # fall back to the search results, which also carry the link
+        for a in ig.search_audio("Focus"):
+            if str(a.get("audio_id")) == str(audio_id):
+                url = a.get("download_url")
     if not url:
         raise IGError("אין קישור הורדה לשיר")
     tmp = Path(tempfile.mkdtemp())
@@ -127,7 +131,7 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["publish", "dry-run", "find-audio", "inspect", "list-media"])
+    ap.add_argument("mode", choices=["publish", "dry-run", "find-audio", "inspect", "list-media", "test-story-music"])
     ap.add_argument("--now", help="override current time (ISO), for testing")
     args = ap.parse_args(argv)
 
@@ -153,6 +157,17 @@ def main(argv=None):
         rows = ig.get(f"{ig.user_id}/media", limit=50,
                       fields="id,media_product_type,media_type,media_audio_type,caption,timestamp,permalink,thumbnail_url,like_count,comments_count").get("data", [])
         print(json.dumps(rows, ensure_ascii=False))
+        return 0
+
+    if args.mode == "test-story-music":
+        # Build the story file with music, upload nothing.
+        import subprocess
+        out = story_with_music(ig, ROOT / "videos/tip7.mp4", os.environ.get("IG_AUDIO_ID"))
+        print(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration",
+                              "-of", "csv=p=0", str(out)], capture_output=True, text=True).stdout)
+        vol = subprocess.run(["ffmpeg", "-i", str(out), "-af", "volumedetect", "-f", "null", "-"],
+                             capture_output=True, text=True).stderr
+        print([l for l in vol.splitlines() if "mean_volume" in l or "max_volume" in l])
         return 0
 
     if args.mode == "inspect":
