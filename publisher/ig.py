@@ -66,7 +66,7 @@ class Instagram:
 
     # ---------- publishing ----------
     def create_container(self, media_type, caption=None, audio_id=None,
-                         audio_volume=None, share_to_feed=True, video_url=None):
+                         audio_volume=None, share_to_feed=True, video_url=None, thumb_offset=None):
         params = {"media_type": media_type}
         if video_url:
             params["video_url"] = video_url  # Instagram downloads it; needed for music
@@ -76,6 +76,8 @@ class Instagram:
             if caption:
                 params["caption"] = caption
             params["share_to_feed"] = "true" if share_to_feed else "false"
+            if thumb_offset is not None:
+                params["thumb_offset"] = str(int(thumb_offset))  # cover frame, in ms
             if audio_id:
                 cfg = {"audio_id": str(audio_id)}
                 if audio_volume:

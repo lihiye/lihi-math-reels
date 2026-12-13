@@ -8,6 +8,14 @@
     "story": false
   },
   {
+    "id": "tip11-story",
+    "date": "2026-12-13",
+    "time": "22:10",
+    "video": "videos/tip11.mp4",
+    "reel": false,
+    "story": true
+  },
+  {
     "id": "tip16",
     "date": "2026-12-17",
     "time": "20:00",

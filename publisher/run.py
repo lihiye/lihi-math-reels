@@ -64,9 +64,13 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
 
     entry_audio = e.get("audio_id", audio_id)
     base = os.environ.get("PUBLIC_VIDEO_BASE", "https://raw.githubusercontent.com/lihiye/lihi-math-reels/main/")
+    cover_ms = e.get("cover_ms", 2500)  # the frame where the question is fully on screen
+    if not e.get("reel", True):
+        result["story_id"] = ig.post_video("STORIES", str(video), sleep=sleep)
+        return result
     try:
         result["reel_id"] = ig.post_video("REELS", str(video), sleep=sleep, caption=e.get("caption", ""),
-                                          audio_id=entry_audio, audio_volume=audio_volume,
+                                          audio_id=entry_audio, audio_volume=audio_volume, thumb_offset=cover_ms,
                                           video_url=(base + e["video"]) if entry_audio else None)
         result["audio"] = entry_audio
         if entry_audio:
@@ -80,7 +84,8 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
         if not entry_audio:
             raise
         print(f"  ! העלאה עם מוזיקה נכשלה ({err}). מנסה שוב בלי מוזיקה.")
-        result["reel_id"] = ig.post_video("REELS", str(video), sleep=sleep, caption=e.get("caption", ""))
+        result["reel_id"] = ig.post_video("REELS", str(video), sleep=sleep, caption=e.get("caption", ""),
+                                          thumb_offset=cover_ms)
         result["audio"] = None
 
     if e.get("story", True):
