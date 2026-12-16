@@ -82,6 +82,15 @@
     "story": true
   },
   {
+    "id": "tip17-story",
+    "date": "2026-12-16",
+    "time": "20:05",
+    "video": "videos/tip17.mp4",
+    "reel": false,
+    "story": true,
+    "require_music": true
+  },
+  {
     "id": "tip13",
     "date": "2026-12-17",
     "time": "20:00",
