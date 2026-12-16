@@ -64,5 +64,11 @@
     "audio_type": "MUSIC",
     "story_error": "HTTP 400: {\"debug_info\": {\"retriable\": false, \"type\": \"ProcessingFailedError\", \"message\": \"Request processing failed\"}}",
     "published_at": "2026-12-16T20:06:37+02:00"
+  },
+  "tip17-story": {
+    "reel_id": null,
+    "story_id": "17884979169548094",
+    "audio": null,
+    "published_at": "2026-12-16T20:11:26+02:00"
   }
 }
