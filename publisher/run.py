@@ -154,7 +154,7 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["publish", "dry-run", "find-audio", "inspect", "list-media", "test-story-music", "test-notify"])
+    ap.add_argument("mode", choices=["publish", "dry-run", "find-audio", "inspect", "list-media", "test-story-music", "test-notify", "list-stories"])
     ap.add_argument("--now", help="override current time (ISO), for testing")
     args = ap.parse_args(argv)
 
@@ -199,6 +199,11 @@ def main(argv=None):
         vol = subprocess.run(["ffmpeg", "-i", str(out), "-af", "volumedetect", "-f", "null", "-"],
                              capture_output=True, text=True).stderr
         print([l for l in vol.splitlines() if "mean_volume" in l or "max_volume" in l])
+        return 0
+
+    if args.mode == "list-stories":
+        rows = ig.get(f"{ig.user_id}/stories", fields="id,media_type,timestamp,permalink").get("data", [])
+        print(json.dumps(rows, ensure_ascii=False))
         return 0
 
     if args.mode == "inspect":
