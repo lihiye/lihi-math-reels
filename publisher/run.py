@@ -100,6 +100,29 @@ def story_with_music(ig, video, audio_id):
     return out
 
 
+def push_public_copy(src, rel):
+    """Commit a file to the public repo and wait until its raw link answers."""
+    import shutil, subprocess, requests
+    dst = ROOT / rel
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(src, dst)
+    run = lambda *c: subprocess.run(list(c), cwd=ROOT, check=True, capture_output=True)
+    run("git", "config", "user.name", "reels-bot")
+    run("git", "config", "user.email", "reels-bot@users.noreply.github.com")
+    run("git", "add", rel)
+    if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT).returncode != 0:
+        run("git", "commit", "-m", f"Story file {Path(rel).name}")
+        run("git", "pull", "--rebase")
+        run("git", "push")
+    url = os.environ.get("PUBLIC_VIDEO_BASE", "https://raw.githubusercontent.com/lihiye/lihi-math-reels/main/") + rel
+    for _ in range(20):
+        r = requests.head(url, timeout=20)
+        if r.status_code == 200 and int(r.headers.get("content-length", 0)) == dst.stat().st_size:
+            return url
+        time.sleep(5)
+    raise RuntimeError("הקישור הציבורי לא זמין")
+
+
 def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
     video = ROOT / e["video"]
     if not video.exists():
@@ -120,8 +143,26 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
             warn(f"  ! {e.get('id', '')}: לא הצלחתי לשלב את השיר בסטורי ({err}). מעלה בלי.")
             return video
 
+    def publish_story():
+        """Stories fail when uploaded as a file, so hand Instagram a public link instead."""
+        f = Path(story_file())
+        url = None
+        if f.resolve() == Path(video).resolve():
+            url = base + e["video"]
+        elif os.environ.get("GITHUB_ACTIONS"):
+            try:
+                url = push_public_copy(f, f"videos/stories/{Path(e['video']).stem}.mp4")
+            except Exception as err:
+                print(f"  (לא הצלחתי לפרסם עותק ציבורי של הסטורי: {err})")
+        if url:
+            try:
+                return ig.post_video("STORIES", str(f), sleep=sleep, video_url=url)
+            except IGError as err:
+                print(f"  ! סטורי דרך קישור נכשל ({err}), מנסה בהעלאת קובץ")
+        return ig.post_video("STORIES", str(f), sleep=sleep)
+
     if not e.get("reel", True):
-        result["story_id"] = ig.post_video("STORIES", str(story_file()), sleep=sleep)
+        result["story_id"] = publish_story()
         return result
     try:
         result["reel_id"] = ig.post_video("REELS", str(video), sleep=sleep, caption=e.get("caption", ""),
@@ -145,7 +186,7 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
 
     if e.get("story", True):
         try:
-            result["story_id"] = ig.post_video("STORIES", str(story_file()), sleep=sleep)
+            result["story_id"] = publish_story()
         except IGError as err:
             warn(f"  ! {e.get('id', '')}: הרילס עלה, אבל הסטורי נכשל: {err}")
             result["story_error"] = str(err)
