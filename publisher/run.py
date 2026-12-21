@@ -154,7 +154,7 @@ def publish_entry(ig, e, audio_id, audio_volume, sleep=time.sleep):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["publish", "dry-run", "find-audio", "inspect", "list-media", "test-story-music", "test-notify", "list-stories"])
+    ap.add_argument("mode", choices=["publish", "dry-run", "find-audio", "inspect", "list-media", "test-story-music", "test-notify", "list-stories", "test-story-upload"])
     ap.add_argument("--now", help="override current time (ISO), for testing")
     args = ap.parse_args(argv)
 
@@ -199,6 +199,24 @@ def main(argv=None):
         vol = subprocess.run(["ffmpeg", "-i", str(out), "-af", "volumedetect", "-f", "null", "-"],
                              capture_output=True, text=True).stderr
         print([l for l in vol.splitlines() if "mean_volume" in l or "max_volume" in l])
+        return 0
+
+    if args.mode == "test-story-upload":
+        # Never publishes: compares story upload methods (containers only).
+        base = "https://raw.githubusercontent.com/lihiye/lihi-math-reels/main/"
+        mixed = story_with_music(ig, ROOT / "videos/tip15.mp4", os.environ.get("IG_AUDIO_ID"))
+        trials = [("url-plain", None, base + "videos/tip15.mp4"), ("resumable-plain", ROOT / "videos/tip15.mp4", None),
+                  ("resumable-mixed", mixed, None), ("url-plain-2", None, base + "videos/tip15.mp4"),
+                  ("resumable-mixed-2", mixed, None)]
+        for name, path, url in trials:
+            try:
+                cid = ig.create_container("STORIES", video_url=url)
+                if path:
+                    ig.upload(cid, path)
+                st = ig.wait_ready(cid)
+                print(f"OK   {name}: {st.get('status_code')}")
+            except IGError as e:
+                print(f"FAIL {name}: {str(e)[:120]}")
         return 0
 
     if args.mode == "list-stories":
