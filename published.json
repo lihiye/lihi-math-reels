@@ -98,5 +98,13 @@
     "audio": "1060525546662743",
     "audio_type": "MUSIC",
     "published_at": "2026-12-20T20:05:23+02:00"
+  },
+  "tip15": {
+    "reel_id": "17981157495173273",
+    "story_id": null,
+    "audio": "1060525546662743",
+    "audio_type": "MUSIC",
+    "story_error": "HTTP 400: {\"debug_info\": {\"retriable\": false, \"type\": \"ProcessingFailedError\", \"message\": \"Request processing failed\"}}",
+    "published_at": "2026-12-21T20:07:47+02:00"
   }
 }
