@@ -28,6 +28,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +39,7 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      - run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - run: which ffmpeg || (timeout 300 sudo apt-get update -qq; timeout 300 sudo apt-get install -y -qq ffmpeg) || true
 
       - name: Run
         env:
