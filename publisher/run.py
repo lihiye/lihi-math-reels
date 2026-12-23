@@ -95,7 +95,7 @@ def story_with_music(ig, video, audio_id):
     out = tmp / "story.mp4"
     cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(video), "-i", str(track),
            "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k",
-           "-af", "apad", "-shortest", "-movflags", "+faststart", str(out)]
+           "-af", "apad", "-shortest", "-t", "59", "-movflags", "+faststart", str(out)]
     subprocess.run(cmd, check=True)
     return out
 
