@@ -133,5 +133,12 @@
     "audio_type": "MUSIC",
     "story_error": "HTTP 400: {\"debug_info\": {\"retriable\": false, \"type\": \"ProcessingFailedError\", \"message\": \"Request processing failed\"}}",
     "published_at": "2026-12-23T20:07:57+02:00"
+  },
+  "new2a": {
+    "reel_id": "18011852172001344",
+    "story_id": "18126005699586041",
+    "audio": "1060525546662743",
+    "audio_type": "MUSIC",
+    "published_at": "2026-12-24T20:06:24+02:00"
   }
 }
